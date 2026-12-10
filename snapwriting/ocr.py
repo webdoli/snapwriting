@@ -18,6 +18,7 @@ NO_KOREAN = 2  # 스크립트가 '한국어 문자 인식이 없다'고 알리�
 
 @dataclass
 class Reading:
+    """Windows가 사진에서 읽은 결과."""
     text: str  # 사진의 한 줄이 글의 한 줄. 빈 줄은 문단이 바뀐다고 본 곳
     small: bytes = b""  # 바로 세우고 줄인 사진(JPEG). 달라고 했고 만들 수 있었을 때만
 

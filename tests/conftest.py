@@ -30,10 +30,12 @@ class FakeGemma:
     """Gemma 대신. answers를 차례로 하나씩 돌려준다. 함수를 넣으면 (system, prompt, schema)를 받아 답을 만든다."""
 
     def __init__(self, *answers):
+        """answers는 차례대로 돌려줄 답이다. dict, 예외, 또는 (system, prompt, schema)를 받는 함수."""
         self.answers = list(answers)
         self.asked: list[dict] = []  # 무엇을 물었는지 기록해 둔다
 
     def ask(self, system, prompt, schema, *, temperature=0.0, limit=4000):
+        """물은 내용을 기록하고 준비된 답을 하나 꺼내 schema 모양으로 돌려준다. 예외면 던진다."""
         self.asked.append({"system": system, "prompt": prompt, "schema": schema, "limit": limit})
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
@@ -43,9 +45,11 @@ class FakeGemma:
         return schema.model_validate(answer)
 
     def warm_up(self):
+        """가짜라서 띄울 모델이 없다."""
         pass
 
     def status(self):
+        """체험판(인터넷 서버)이면 준비 안 됨, 아니면 준비됨."""
         return (False, "체험판") if config.is_public() else (True, "")
 
 
@@ -54,14 +58,17 @@ USAGE = NS(input_tokens=1000, output_tokens=200, cache_creation_input_tokens=0, 
 
 
 def text_block(data) -> NS:
+    """Claude 답의 글 덩이를 흉내 낸다. dict는 JSON 글로 바꾼다."""
     return NS(type="text", text=data if isinstance(data, str) else json.dumps(data, ensure_ascii=False))
 
 
 def call_block(query: str, id: str = "call1") -> NS:
+    """Claude가 문법 카드 검색 도구를 부르는 덩이를 흉내 낸다."""
     return NS(type="tool_use", id=id, name="search_grammar", input={"query": query})
 
 
 def message(*blocks, stop: str | None = None) -> NS:
+    """Claude 답 한 통을 흉내 낸다. 도구 부름이 있으면 stop_reason이 tool_use."""
     has_call = any(b.type == "tool_use" for b in blocks)
     return NS(content=list(blocks), usage=USAGE, stop_reason=stop or ("tool_use" if has_call else "end_turn"))
 
@@ -70,24 +77,30 @@ class FakeClaudeClient:
     """anthropic.Anthropic() 대신. client.messages.stream(...)만 흉내 낸다."""
 
     def __init__(self, *answers):
+        """answers는 요청마다 차례대로 돌려줄 답(메시지 또는 예외)이다."""
         self.answers = list(answers)
         self.requests: list[dict] = []
         self.messages = self
 
     def stream(self, **request):
+        """요청을 기록하고, 다음 답을 돌려주는 스트림을 만든다."""
         self.requests.append({**request, "messages": list(request["messages"])})
         answer = self.answers.pop(0)
 
         class Stream:
+            """anthropic SDK의 스트림처럼 with 문에서 쓰는 가짜."""
             def __enter__(self):
+                """준비된 답이 예외면 여기서 던진다."""
                 if isinstance(answer, Exception):
                     raise answer
                 return self
 
             def __exit__(self, *exc):
+                """예외를 삼키지 않는다."""
                 return False
 
             def get_final_message(self):
+                """준비된 답을 돌려준다."""
                 return answer
 
         return Stream()
@@ -95,6 +108,7 @@ class FakeClaudeClient:
 
 # ---------------------------------------------------------------- 자료
 def review(*sentences: str, title: str = "작은 천국") -> dict:
+    """문장들로 한 묶음짜리 리뷰를 만든다."""
     return {"title": title, "parts": [{"heading": "", "sentences": list(sentences)}]}
 
 
@@ -113,4 +127,5 @@ def passed(n: int, thoughts: int = 0) -> dict:
 
 @pytest.fixture(scope="session")
 def book() -> GrammarBook:
+    """실제 문법 카드 묶음을 한 번 읽어 모든 테스트가 함께 쓴다."""
     return GrammarBook.load(config.GRAMMAR_DIR)

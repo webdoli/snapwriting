@@ -24,11 +24,13 @@ from .config import AppError
 LONGEST = 400  # 고칠 구절 하나의 최대 길이(글자). 이보다 길면 고치는 게 아니라 새로 쓰는 것이다
 
 
+# Claude가 고친 한 곳: 잘못 읽은 구절과 바른 구절
 class Fix(BaseModel):
     wrong: str
     right: str
 
 
+# Claude 교정의 답: 고친 곳들
 class Fixes(BaseModel):
     fixes: list[Fix]
 
@@ -46,7 +48,9 @@ class Checked:
 
 
 class Proofreader:
+    """사진을 Windows로 읽고, Claude가 사진과 맞춰 보며 잘못 읽은 곳을 고친다."""
     def __init__(self, claude: Claude | None = None, read: Callable[..., ocr.Reading] = ocr.read):
+        """claude는 교정에 쓸 Claude 창구, read는 사진 글자 읽기(테스트에서 바꿔 끼운다)다."""
         self.claude = claude or Claude()
         self.ocr = read
 

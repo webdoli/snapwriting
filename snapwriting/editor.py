@@ -18,11 +18,13 @@ from .gemma import Gemma
 from .schemas import Review, ReviewRequest, Tidied, TranslateRequest
 
 
+# 리뷰 문장 하나를 사실 확인한 답: 근거가 되는 말과 판정
 class FactCheck(BaseModel):
     basis: str  # 근거가 되는 말을 먼저 찾아 적게 한 다음 판정하게 한다. 순서를 바꾸면 대충 맞다고 해 버린다
     ok: bool
 
 
+# 영어로 옮길 때 함께 익힐 낱말 하나(한국어와 영어)
 class Word(BaseModel):
     ko: str
     en: str
@@ -50,7 +52,9 @@ def polish(review: Review) -> Review:
 
 
 class Editor:
+    """편집자 에이전트: 사진 글 다듬기, 리뷰 쓰기(쓰고 검사하고 고치기), 영어로 옮기기."""
     def __init__(self, gemma: Gemma):
+        """gemma는 글을 쓰고 검사하는 로컬 AI다."""
         self.gemma = gemma
 
     # ------------------------------------------------------------ 사진에서 읽은 글 다듬기

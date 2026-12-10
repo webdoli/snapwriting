@@ -20,6 +20,7 @@ from snapwriting.config import AppError
 
 
 def keys(folder, kind: str = "installed") -> None:
+    """구글 클라이언트 열쇠 파일을 흉내 내어 만든다. kind가 installed면 데스크톱 앱용."""
     (folder / "client_secret_test.json").write_text(json.dumps({kind: {"client_id": "cid", "client_secret": "secret"}}), encoding="utf-8")
 
 
@@ -28,6 +29,7 @@ def google(answer):
     seen: list[httpx.Request] = []
 
     def handle(request: httpx.Request) -> httpx.Response:
+        """토큰 요청에는 가짜 토큰을 주고(refresh 토큰이 bad면 거절), 나머지는 answer에 맡긴다."""
         seen.append(request)
         if str(request.url) == blogger_module.TOKEN_URL:
             form = parse_qs(request.content.decode())
@@ -40,6 +42,7 @@ def google(answer):
 
 
 def signed_in(tmp_path, answer, refresh: str = "refresh"):
+    """이미 로그인해 블로그를 고른 상태를 만든다."""
     keys(tmp_path)
     (tmp_path / "token.json").write_text(json.dumps({"refresh_token": refresh, "blog_id": "B"}), encoding="utf-8")
     client, seen = google(answer)
@@ -47,22 +50,26 @@ def signed_in(tmp_path, answer, refresh: str = "refresh"):
 
 
 def api(seen):
+    """블로거 API에 보낸 요청만 (메서드, 경로, 쿼리)로 추린다."""
     return [(r.method, r.url.path, dict(r.url.params)) for r in seen if r.url.host == "www.googleapis.com"]
 
 
 # ---------------------------------------------------------------- 열쇠
 def test_without_the_client_file(tmp_path):
+    """클라이언트 열쇠 파일이 없으면 데스크톱 앱 파일을 넣으라고 알린다."""
     with pytest.raises(AppError, match="데스크톱 앱"):
         Blogger(httpx.Client(), tmp_path).app_keys()
 
 
 def test_a_web_client_file_is_not_enough(tmp_path):
+    """웹용 클라이언트 파일은 받지 않는다."""
     keys(tmp_path, "web")  # 브라우저용 클라이언트 파일을 잘못 넣었다
     with pytest.raises(AppError, match="데스크톱 앱"):
         Blogger(httpx.Client(), tmp_path).app_keys()
 
 
 def test_a_lost_login_asks_to_sign_in_again(tmp_path):
+    """로그인이 풀렸으면 drive_setup.bat을 다시 실행하라고 알린다."""
     blogger, _ = signed_in(tmp_path, lambda r: httpx.Response(200, json={}), refresh="bad")
     with pytest.raises(AppError, match="drive_setup.bat을 다시"):
         blogger.blogs()
@@ -70,6 +77,7 @@ def test_a_lost_login_asks_to_sign_in_again(tmp_path):
 
 # ---------------------------------------------------------------- 글
 def test_new_draft(tmp_path):
+    """새 글은 임시글로 올리고, 접근 토큰을 붙여 보낸다."""
     blogger, seen = signed_in(tmp_path, lambda r: httpx.Response(200, json={"id": "P1", "status": "DRAFT", "updated": "t1"}))
     posted = blogger.post("제목", "<p>글</p>", ["독서리뷰"], draft=True)
     assert api(seen) == [("POST", "/blogger/v3/blogs/B/posts", {"isDraft": "true"})]
@@ -79,7 +87,9 @@ def test_new_draft(tmp_path):
 
 
 def test_our_draft_is_updated_in_place(tmp_path):
+    """지난번에 올린 임시글을 사람이 건드리지 않았으면 그 글을 고친다."""
     def answer(request):
+        """글을 읽으면 지난번과 같은 임시글을, 고치면 새로 고친 시각을 준다."""
         if request.method == "GET":
             return httpx.Response(200, json={"id": "P1", "status": "DRAFT", "updated": "t1"})
         return httpx.Response(200, json={"id": "P1", "status": "DRAFT", "updated": "t2"})
@@ -93,6 +103,7 @@ def test_our_draft_is_updated_in_place(tmp_path):
 def test_a_post_touched_by_a_person_is_left_alone(tmp_path):
     """블로거에서 고쳤거나 게시한 글은 덮어쓰지 않고 새 글을 만든다."""
     def answer(request):
+        """글을 읽으면 사람이 게시한 글을, 올리면 새 임시글을 준다."""
         if request.method == "GET":
             return httpx.Response(200, json={"id": "P1", "status": "LIVE", "updated": "t9"})
         return httpx.Response(200, json={"id": "P2", "status": "DRAFT", "updated": "t10"})
@@ -104,7 +115,9 @@ def test_a_post_touched_by_a_person_is_left_alone(tmp_path):
 
 
 def test_a_deleted_post_is_made_again(tmp_path):
+    """지난번 글이 지워졌으면 새로 만든다."""
     def answer(request):
+        """글을 읽으면 없다(404)고, 올리면 새 임시글을 준다."""
         if request.method == "GET":
             return httpx.Response(404, json={"error": {"code": 404}})
         return httpx.Response(200, json={"id": "P2", "status": "DRAFT", "updated": "t10"})
@@ -115,12 +128,14 @@ def test_a_deleted_post_is_made_again(tmp_path):
 
 
 def test_blocked_by_google(tmp_path):
+    """구글이 거절하면(403) Blogger API를 확인하라고 알린다."""
     blogger, _ = signed_in(tmp_path, lambda r: httpx.Response(403, json={}))
     with pytest.raises(AppError, match="Blogger API"):
         blogger.post("제목", "<p>글</p>", [], draft=True)
 
 
 def test_a_disabled_api_comes_with_the_link_to_turn_it_on(tmp_path):
+    """Blogger API가 꺼져 있으면 켜는 주소를 함께 알린다."""
     link = "https://console.developers.google.com/apis/api/blogger.googleapis.com/overview?project=123"
     answer = {"error": {"code": 403, "message": f"Blogger API has not been used in project 123 before or it is disabled. Enable it by visiting {link} then retry.", "status": "PERMISSION_DENIED"}}
     blogger, _ = signed_in(tmp_path, lambda r: httpx.Response(403, json=answer))
@@ -130,6 +145,7 @@ def test_a_disabled_api_comes_with_the_link_to_turn_it_on(tmp_path):
 
 
 def test_a_missing_permission_asks_to_sign_in_again(tmp_path):
+    """블로거 권한 없이 로그인했으면 Blogger 항목에 체크하고 다시 로그인하라고 알린다."""
     answer = {"error": {"code": 403, "message": "Request had insufficient authentication scopes.", "status": "PERMISSION_DENIED"}}
     blogger, _ = signed_in(tmp_path, lambda r: httpx.Response(403, json=answer))
     with pytest.raises(AppError, match="Blogger 항목에 체크"):
@@ -142,6 +158,7 @@ def browser(query: dict | None = None):
     opened: list[str] = []
 
     def open_page(url: str) -> None:
+        """브라우저 대신 주소를 받아, 로그인을 마친 것처럼 돌아오는 주소를 부른다."""
         opened.append(url)
         sent = {k: v[0] for k, v in parse_qs(urlparse(url).query).items()}
         back = query or {"code": "one-time-code", "state": sent["state"]}
@@ -152,6 +169,7 @@ def browser(query: dict | None = None):
 
 
 def test_login_keeps_the_refresh_token(tmp_path):
+    """로그인하면 일회용 코드를 토큰으로 바꾸고 refresh 토큰을 저장한다."""
     keys(tmp_path)
     client, seen = google(lambda r: httpx.Response(200, json={}))
     open_page, opened = browser()
@@ -171,6 +189,7 @@ def test_login_without_the_blog_permission(tmp_path):
     keys(tmp_path)
 
     def handle(request):
+        """블로거 권한이 빠진 토큰을 준다."""
         return httpx.Response(200, json={"access_token": "access", "expires_in": 3600, "refresh_token": "refresh", "scope": "openid"})
 
     with pytest.raises(AppError, match="Blogger 항목에 체크"):
@@ -179,11 +198,13 @@ def test_login_without_the_blog_permission(tmp_path):
 
 
 def test_login_refused(tmp_path):
+    """사용자가 로그인을 허용하지 않으면 오류로 알리고 아무것도 저장하지 않는다."""
     keys(tmp_path)
     client, seen = google(lambda r: httpx.Response(200, json={}))
     holder: dict = {}
 
     def open_page(url: str) -> None:
+        """로그인 주소의 state를 기억하고, 거절했다는 답으로 돌아온다."""
         holder["state"] = parse_qs(urlparse(url).query)["state"][0]
         browser({"error": "access_denied", "state": holder["state"]})[0](url)
 
@@ -193,6 +214,7 @@ def test_login_refused(tmp_path):
 
 
 def test_an_answer_for_another_login_is_refused(tmp_path):
+    """다른 로그인의 답(state가 다른 것)은 받지 않는다."""
     keys(tmp_path)
     client, seen = google(lambda r: httpx.Response(200, json={}))
     with pytest.raises(AppError, match="마치지 못했습니다"):

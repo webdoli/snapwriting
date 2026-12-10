@@ -17,6 +17,7 @@ MAX_SIZE = 1_000_000  # 글자 수
 
 
 def new_id() -> str:
+    """새 토픽의 id(16진수 8자리)를 만든다."""
     return secrets.token_hex(4)
 
 
@@ -26,6 +27,7 @@ def _path(topic_id: str) -> Path | None:
 
 
 def load(topic_id: str) -> dict | None:
+    """토픽 하나를 읽는다. id가 이상하거나 파일이 없으면 None."""
     path = _path(topic_id)
     if path is None or not path.exists():
         return None
@@ -60,6 +62,7 @@ def save(topic: dict) -> bool:
 
 
 def remove(topic_id: str) -> bool:
+    """토픽 파일을 지운다. 지웠으면 True."""
     path = _path(topic_id)
     if path is None or not path.exists():
         return False

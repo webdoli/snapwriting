@@ -24,23 +24,27 @@ READ = "아침에 쓴 글은 더 솔직하마. 잠이 덜 깬\n\n머리는 꾸�
 
 
 def fixes(*pairs: tuple[str, str]) -> list[Fix]:
+    """(잘못 읽은 구절, 바른 구절) 짝들로 Claude가 고친 곳의 목록을 만든다."""
     return [Fix(wrong=w, right=r) for w, r in pairs]
 
 
 # ================================================================ 고칠 곳 넣기
 def test_a_fix_goes_in_and_the_changed_word_is_reported():
+    """고친 곳을 글에 넣고 바뀐 낱말을 알려 준다."""
     text, changes = apply(READ, fixes(("더 솔직하마. 잠이", "더 솔직하다. 잠이")))
     assert "더 솔직하다. 잠이" in text
     assert changes == [{"now": "솔직하다.", "was": "솔직하마.", "by": "claude"}]
 
 
 def test_a_wrong_blank_line_goes_even_if_quoted_without_it():
+    """Claude가 빈 줄을 빼고 옮겨 적어도 같은 곳을 찾아, 잘못 들어간 빈 줄을 없앤다."""
     # Claude가 빈 줄을 빼고 옮겨 적어도, 빈칸과 줄바꿈만 다르면 같은 곳으로 찾는다
     text, changes = apply(READ, fixes(("덜 깬\n머리는", "덜 깬 머리는")))
     assert "덜 깬 머리는" in text and "\n\n" not in text and changes == []
 
 
 def test_unclear_or_too_long_fixes_are_skipped():
+    """어디인지 모호하거나 글에 없는 구절, 고치기보다 새로 쓰는 것은 넣지 않는다."""
     twice = "아침 글. 아침 글."
     assert apply(twice, fixes(("아침 글", "저녁 글")))[0] == twice  # 두 곳 중 어디인지 모른다
     assert apply(READ, fixes(("없는 구절", "새 구절")))[0] == READ
@@ -48,6 +52,7 @@ def test_unclear_or_too_long_fixes_are_skipped():
 
 
 def test_a_missing_word_shows_as_added():
+    """빠진 낱말을 채우면 더한 낱말로 알린다."""
     assert changed_words("생각도\n찾는다", "생각도 차례를\n찾는다") == [{"now": "차례를", "was": "", "by": "claude"}]
 
 
@@ -58,6 +63,7 @@ def proofreader(client, monkeypatch, *, small: bytes = b"jpeg", on: bool = True)
     seen: list[int] = []
 
     def ocr(image: bytes, *, small_edge: int = 0) -> Reading:
+        """줄인 사진을 달라고 했는지 기록하고, 정해 둔 글을 읽은 것처럼 준다."""
         seen.append(small_edge)
         return Reading(READ, small if small_edge else b"")
 
@@ -65,6 +71,7 @@ def proofreader(client, monkeypatch, *, small: bytes = b"jpeg", on: bool = True)
 
 
 def test_claude_sees_the_photo_and_the_text(monkeypatch):
+    """Claude에게 줄인 사진과 Windows가 읽은 글을 함께 보내고, 고친 곳과 든 돈을 기록한다."""
     client = FakeClaudeClient(message(text_block({"fixes": [{"wrong": "더 솔직하마.", "right": "더 솔직하다."}]})))
     me, seen = proofreader(client, monkeypatch)
     got = me.read(b"photo")
@@ -81,6 +88,7 @@ def test_claude_sees_the_photo_and_the_text(monkeypatch):
 
 
 def test_without_a_key_only_windows_reads(monkeypatch):
+    """교정을 쓸 수 없으면 Windows가 읽은 글만 쓰고 Claude를 부르지 않는다."""
     client = FakeClaudeClient()
     me, seen = proofreader(client, monkeypatch, on=False)
     got = me.read(b"photo")
@@ -88,6 +96,7 @@ def test_without_a_key_only_windows_reads(monkeypatch):
 
 
 def test_over_the_monthly_limit_claude_is_not_called(monkeypatch):
+    """이번 달 한도를 다 썼으면 Claude를 부르지 않고 그 까닭을 남긴다."""
     monkeypatch.setattr(config, "CLAUDE_MONTH_LIMIT", 5.0)
     record(5.0)
     client = FakeClaudeClient()
@@ -97,12 +106,14 @@ def test_over_the_monthly_limit_claude_is_not_called(monkeypatch):
 
 
 def test_when_claude_fails_the_windows_text_is_kept_and_marked_for_retry(monkeypatch):
+    """Claude가 실패하면 Windows가 읽은 글을 쓰고, 다음에 다시 하도록 표시한다."""
     me, _ = proofreader(FakeClaudeClient(anthropic.APIConnectionError(request=None)), monkeypatch)
     got = me.read(b"photo")
     assert got.text == READ and not got.proofread and got.retry and "인터넷" in got.note
 
 
 def test_without_a_small_copy_there_is_no_proofreading(monkeypatch):
+    """사진을 줄이지 못하면 교정하지 않고 그 까닭을 남긴다."""
     client = FakeClaudeClient()
     me, _ = proofreader(client, monkeypatch, small=b"")
     got = me.read(b"photo")
@@ -111,6 +122,7 @@ def test_without_a_small_copy_there_is_no_proofreading(monkeypatch):
 
 # ================================================================ 한 달 한도
 def test_spending_adds_up_by_month():
+    """쓴 돈은 달별로 더해지고, 요금 파일은 토픽으로 읽히지 않는다."""
     record(0.5)
     record(0.25)
     assert spent_this_month() == pytest.approx(0.75)
@@ -120,6 +132,7 @@ def test_spending_adds_up_by_month():
 
 
 def test_the_limit_also_stops_explanations(book, monkeypatch):
+    """한도를 다 썼으면 Claude 해설도 막는다."""
     monkeypatch.setattr(config, "CLAUDE_MONTH_LIMIT", 1.0)
     record(1.0)
     client = FakeClaudeClient()

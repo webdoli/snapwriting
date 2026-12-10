@@ -80,10 +80,12 @@ def notes(name: str, by: str, excerpts: list[Excerpt]) -> str:
 
 
 def numbered(sentences: list[str]) -> str:
+    """문장 앞에 1부터 번호를 붙여 한 줄씩 늘어놓는다."""
     return "\n".join(f"{i}. {s}" for i, s in enumerate(sentences, 1))
 
 
 def fact_check_prompt(notes: str, sentences: list[str], thoughts: list[str]) -> str:
+    """사실 확인에 보낼 글: 근거 자료, 번호 붙인 리뷰 문장, 내 생각 목록."""
     return f"{notes}\n\n<리뷰>\n{numbered(sentences)}\n</리뷰>" + (f"\n\n<생각목록>\n{numbered(thoughts)}\n</생각목록>" if thoughts else "")
 
 
@@ -98,6 +100,7 @@ TITLE = """너는 책의 한 대목에 소제목을 붙이는 편집자다.
 
 
 def title_prompt(book: str, text: str, used: list[str]) -> str:
+    """챕터 제목 짓기에 보낼 글: 책 이름, 앞에서 지은 제목들, 이번 대목."""
     before = "\n".join(f"- {t}" for t in used if t) or "(없음)"
     return f"<책>{book}</책>\n<앞제목>\n{before}\n</앞제목>\n<대목>\n{text}\n</대목>"
 
@@ -114,10 +117,12 @@ GRAMMAR_WRONG, MEANING_WRONG, BOTH_FINE = "문장1은 문법이 틀렸다", "문
 
 
 def fix_prompt(ko: str, text: str) -> str:
+    """채점에서 고쳐 달라고 보낼 글: 한국어 원문과 받은 영어 문장."""
     return f"원문: {ko}\n받은 문장: {text}"
 
 
 def second_look_prompt(ko: str, text: str, fixed: str) -> str:
+    """한 번 더 보기에 보낼 글: 고친 문장을 기준으로 받은 문장이 정말 틀렸는지 묻는다."""
     return f"원문: {ko}\n문장1: {text}\n문장2: {fixed}\n\n문장2는 맞는 문장이다. 문장1은 어떤가? 표현만 다르고 둘 다 맞을 수도 있다."
 
 
@@ -132,10 +137,12 @@ EXPLAIN = """너는 한국 사람에게 영문법을 가르치는 선생님이�
 
 
 def explain_prompt(ko: str, text: str, fixed: str) -> str:
+    """해설에 보낼 글: 원문, 학생이 쓴 문장, 고친 문장."""
     return f"원문: {ko}\n학생이 쓴 문장: {text}\n고친 문장: {fixed}"
 
 
 def cards_text(cards: list[Card]) -> str:
+    """찾은 문법 카드를 '[id] 제목'과 본문으로 늘어놓는다. 없으면 없다고 적는다."""
     return "\n\n".join(f"[{c.id}] {c.title}\n{c.text}" for c in cards) or "맞는 카드가 없다."
 
 

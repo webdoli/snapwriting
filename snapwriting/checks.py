@@ -20,6 +20,7 @@ def normalize(text: str) -> str:
 
 
 def same_sentence(a: str, b: str) -> bool:
+    """대소문자, 문장부호, 빈칸을 따지지 않고 같은 문장인지 본다. 빈 문장은 같다고 하지 않는다."""
     return bool(normalize(a)) and normalize(a) == normalize(b)
 
 
@@ -134,6 +135,7 @@ def fix_particles(text: str) -> str:
     """
 
     def fix(m: re.Match) -> str:
+        """앞 글자에 받침이 있는지 보고 알맞은 조사로 바꾼다."""
         has_final = (ord(m[1]) - ord("가")) % 28 > 0
         return m[1] + m[2] + PARTICLES[m[3]][0 if has_final else 1]
 

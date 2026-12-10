@@ -53,35 +53,42 @@ app.mount("/static", StaticFiles(directory=config.WEB_DIR / "static"), name="sta
 # 처음 쓸 때 한 번만 만든다(문법 카드를 읽고 검색 색인을 만드는 시간을 아낀다)
 @lru_cache(maxsize=1)
 def get_gemma() -> Gemma:
+    """Ollama로 돌리는 Gemma에 묻는 창구를 돌려준다."""
     return Gemma()
 
 
 @lru_cache(maxsize=1)
 def get_editor() -> Editor:
+    """편집자 에이전트(사진 글 다듬기, 리뷰 쓰기, 영어로 옮기기)를 돌려준다."""
     return Editor(get_gemma())
 
 
 @lru_cache(maxsize=1)
 def get_book() -> GrammarBook:
+    """문법 카드 묶음을 읽고 검색 색인을 만들어 돌려준다."""
     return GrammarBook.load(config.GRAMMAR_DIR)
 
 
 @lru_cache(maxsize=1)
 def get_teacher() -> Teacher:
+    """선생님 에이전트(채점과 해설)를 돌려준다."""
     return Teacher(get_book(), get_gemma(), Claude())
 
 
 @lru_cache(maxsize=1)
 def get_proofreader() -> Proofreader:
+    """사진을 읽고 Claude로 교정하는 객체를 돌려준다."""
     return Proofreader(Claude())
 
 
 @lru_cache(maxsize=1)
 def load_samples() -> dict[str, dict]:
+    """체험하기용 예시 글을 모두 읽어 이름별로 돌려준다."""
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(config.SAMPLE_DIR.glob("*.json"))}
 
 
 def find_sample(sample_id: str, index: int = 0) -> dict:
+    """이름과 문장 번호에 맞는 예시 글을 찾는다. 없으면 404."""
     found = load_samples().get(sample_id)  # 파일 경로를 만들지 않고 미리 읽어 둔 것 중에서만 찾는다
     if found is None or index >= len(found["review"]["lines"]):
         raise HTTPException(404, "그런 글이 없습니다.")
@@ -103,11 +110,13 @@ def show_error(request: Request, error: AppError) -> JSONResponse:
 # ---------------------------------------------------------------- 화면과 정보
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
+    """첫 화면(index.html)을 보낸다."""
     return FileResponse(config.WEB_DIR / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/status")
 def status() -> dict:
+    """AI가 준비되었는지, 어떤 기능을 쓸 수 있는지 화면에 알려 준다."""
     ready, reason = get_gemma().status()
     return {
         "ready": ready,
@@ -127,6 +136,7 @@ def warm(tasks: BackgroundTasks) -> dict:
     only_at_home()
 
     def run() -> None:
+        """모델을 미리 띄운다. 실패해도 여기서는 조용히 넘어간다."""
         try:
             get_gemma().warm_up()
         except AppError:
@@ -139,11 +149,13 @@ def warm(tasks: BackgroundTasks) -> dict:
 # ---------------------------------------------------------------- 내 토픽
 @app.get("/api/topics")
 def topics() -> list[dict]:
+    """저장된 토픽을 모두 돌려준다. 인터넷에 올린 체험판에서는 빈 목록."""
     return [] if config.is_public() else store.load_all()
 
 
 @app.post("/api/topics", status_code=201)
 def new_topic(name: str = Body(min_length=1, max_length=80), by: str = Body(default="", max_length=80)) -> dict:
+    """새 토픽(책 한 권)을 만든다."""
     only_at_home()
     topic = {"id": store.new_id(), "name": name.strip(), "by": by.strip(), "created": datetime.now().isoformat(timespec="seconds"), "stage": "collect", "pages": []}
     if not topic["name"]:
@@ -154,6 +166,7 @@ def new_topic(name: str = Body(min_length=1, max_length=80), by: str = Body(defa
 
 @app.put("/api/topics/{topic_id}")
 def save_topic(topic_id: str, topic: dict = Body()) -> dict:
+    """화면에서 고친 토픽을 저장한다."""
     only_at_home()
     if store.load(topic_id) is None:  # 지운 토픽이 뒤늦게 온 저장 요청으로 되살아나지 않게
         raise HTTPException(404, "그런 토픽이 없습니다.")
@@ -164,6 +177,7 @@ def save_topic(topic_id: str, topic: dict = Body()) -> dict:
 
 @app.delete("/api/topics/{topic_id}")
 def remove_topic(topic_id: str) -> dict:
+    """토픽을 지운다."""
     only_at_home()
     if not store.remove(topic_id):
         raise HTTPException(404, "그런 토픽이 없습니다.")
@@ -183,6 +197,7 @@ async def photo(request: Request) -> dict:
 
 @app.post("/api/tidy")
 def tidy(req: TidyRequest) -> dict:
+    """사진에서 읽은 글의 줄을 잇고 잘못 읽은 글자를 고친다. Claude가 교정한 글이면 줄만 잇는다."""
     only_at_home()
     return get_editor().tidy(req.text, fix=not req.proofread)
 
@@ -202,6 +217,7 @@ def to_sse(events: Iterator[dict]) -> Iterator[str]:
     """에이전트의 소식을 SSE 형식('data: ...' 한 줄과 빈 줄)으로 바꾼다."""
 
     def pack(event: dict) -> str:
+        """소식 하나를 SSE 한 덩이('data: ...'와 빈 줄)로 만든다."""
         return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
     try:
@@ -215,6 +231,7 @@ def to_sse(events: Iterator[dict]) -> Iterator[str]:
 
 @app.post("/api/translate")
 def translate(req: TranslateRequest) -> dict:
+    """리뷰를 한국어와 영어 문장의 짝을 지켜 영어로 옮긴다."""
     only_at_home()
     return get_editor().translate(req)
 
@@ -222,6 +239,7 @@ def translate(req: TranslateRequest) -> dict:
 # ---------------------------------------------------------------- 선생님 에이전트
 @app.post("/api/grade")
 def grade(req: GradeRequest) -> dict:
+    """영어 문장을 채점한다. 체험하기 예시면 저장된 답으로 먼저 채점한다."""
     if req.sample:
         sample = find_sample(req.sample, req.index)
         saved = grade_sample(sample, req.index, req.text)
@@ -239,6 +257,7 @@ def grade(req: GradeRequest) -> dict:
 
 @app.post("/api/explain")
 def explain(req: ExplainRequest) -> dict:
+    """틀린 문장을 문법 카드에 기대어 설명한다. 체험하기 예시면 저장된 해설을 먼저 쓴다."""
     if req.sample and req.by == "gemma":
         saved = explain_sample(find_sample(req.sample, req.index), req.index, req.text, get_book())
         if saved:
@@ -252,11 +271,13 @@ def explain(req: ExplainRequest) -> dict:
 # ---------------------------------------------------------------- 체험하기
 @app.get("/api/samples")
 def samples() -> list[dict]:
+    """체험하기 예시 글의 목록(이름, 지은이, 문장 수)을 돌려준다."""
     return [{"id": i, "name": s["name"], "by": s["by"], "count": len(s["review"]["lines"])} for i, s in load_samples().items()]
 
 
 @app.get("/api/samples/{sample_id}")
 def sample(sample_id: str) -> dict:
+    """예시 글 하나를 돌려준다. 채점과 해설은 빼고 화면에서 눌러 넣을 예시 답만 담는다."""
     found = find_sample(sample_id)
     # 채점과 해설은 빼고, 화면에서 눌러 넣을 예시 답만 보낸다
     tries = [[{"text": a["text"], "ok": not a.get("fixed")} for a in answers if a.get("show")] for answers in found["answers"]]

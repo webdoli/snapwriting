@@ -49,6 +49,7 @@ def book_name(folder: str) -> tuple[str, str]:
 
 
 def photos_in(folder: Path) -> list[Path]:
+    """폴더 안의 사진 파일을 모은다. 숨김 파일(.으로 시작하는 것)은 뺀다."""
     return [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in config.PHOTO_TYPES and not p.name.startswith(".")]
 
 
@@ -58,6 +59,7 @@ def fingerprint(files: list[Path]) -> dict[str, int]:
 
 
 def find_topic(folder: str) -> dict | None:
+    """이 드라이브 폴더에서 만든 토픽을 찾는다. 없으면 None."""
     return next((t for t in store.load_all() if t.get("drive", {}).get("folder") == folder), None)
 
 
@@ -65,6 +67,7 @@ class Shelf:
     """'독서리뷰' 폴더의 책들을 하나씩 정리한다."""
 
     def __init__(self, editor: Editor, blogger: Blogger, read: Callable[[bytes], Checked] | None = None, say: Callable[[str], object] = print):
+        """read는 사진을 읽는 함수(테스트에서 바꿔 끼운다), say는 진행 소식을 알릴 곳이다."""
         self.editor, self.blogger, self.say = editor, blogger, say
         self.read = read or Proofreader().read  # 사진 → 읽은 글(키가 있으면 Claude가 교정한 글)
 
@@ -81,6 +84,7 @@ class Shelf:
         return done
 
     def book(self, folder: Path) -> None:
+        """책 폴더 하나를 정리한다: 새 사진 읽기 → 장 나누기 → 제목 짓기 → 블로거에 임시글로 올리기 → 결과 파일 남기기. 바뀐 사진이 없으면 아무것도 하지 않는다."""
         files = photos_in(folder)
         if not files:
             return
@@ -163,6 +167,7 @@ class Shelf:
 
 
 def read_bytes(file: Path) -> bytes:
+    """사진 파일을 읽는다. 드라이브에서 받아 오지 못하면 AppError."""
     try:
         return file.read_bytes()  # 드라이브 앱이 아직 내려받지 않은 사진이면 이때 받아 온다
     except OSError as e:
@@ -170,12 +175,14 @@ def read_bytes(file: Path) -> bytes:
 
 
 def new_topic(folder: str) -> dict:
+    """폴더 이름에서 책 이름과 지은이를 뽑아 새 토픽을 만든다."""
     name, by = book_name(folder)
     return {"id": store.new_id(), "name": name, "by": by, "created": datetime.now().isoformat(timespec="seconds"), "stage": "collect", "pages": [], "drive": {"folder": folder}}
 
 
 # ---------------------------------------------------------------- 결과
 def unread_lines(unread: dict[str, str]) -> list[str]:
+    """읽지 못한 사진과 그 까닭을 결과 파일에 넣을 줄로 만든다."""
     return ["읽지 못한 사진", *[f" - {name}: {why}" for name, why in unread.items()], ""] if unread else []
 
 
@@ -196,6 +203,7 @@ def proof_lines(pages: list[dict], drive: dict) -> list[str]:
 
 
 def report(found: list[notebook.Chapter], posted: dict, unread: dict[str, str], no_number: list[str], proof: list[str] = ()) -> list[str]:
+    """결과 파일에 적을 내용: 블로거 주소, 챕터 목록, 교정 결과, 읽지 못했거나 쪽 번호를 못 찾은 사진."""
     lines = []
     if posted.get("kept"):
         lines += ["블로거에서 고쳤거나 게시한 글은 덮어쓰지 않고, 새 사진까지 넣은 글을 따로 만들었습니다.", ""]
@@ -212,6 +220,7 @@ def report(found: list[notebook.Chapter], posted: dict, unread: dict[str, str], 
 
 
 def write_result(folder: Path, lines: list[str]) -> None:
+    """책 폴더에 결과 파일을 남긴다. 사람이 드라이브에서 바로 열어 볼 수 있다."""
     head = f"스냅라이팅이 {datetime.now():%Y-%m-%d %H:%M}에 정리했습니다."
     try:  # 메모장과 휴대폰에서 한글이 깨지지 않게 BOM을 붙인다
         (folder / config.RESULT_FILE).write_text("\n".join([head, "", *lines]).rstrip() + "\n", encoding="utf-8-sig")

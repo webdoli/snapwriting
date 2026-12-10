@@ -26,6 +26,7 @@ GEMMA_MODEL = os.environ.get("GEMMA_MODEL") or "gemma4:12b"  # .env에 비워 �
 
 
 def _whole(name: str) -> int:
+    """환경변수를 0 이상의 정수로 읽는다. 비었거나 잘못 적었으면 0."""
     try:
         return max(0, int(os.environ.get(name, "").strip() or 0))
     except ValueError:
@@ -44,6 +45,7 @@ CLAUDE_PRICE = {"input": 4.0, "output": 20.0, "cache_write": 5.0, "cache_read": 
 
 
 def _money(name: str, default: float) -> float:
+    """환경변수를 0 이상의 금액으로 읽는다. 비었거나 잘못 적었으면 default."""
     try:
         return max(0.0, float(os.environ.get(name, "").strip() or default))
     except ValueError:
@@ -87,10 +89,12 @@ def is_public() -> bool:
 
 
 def can_read_photos() -> bool:
+    """사진 글자 읽기(Windows OCR)를 쓸 수 있는지. Windows에서 내 컴퓨터로 돌릴 때만 된다."""
     return sys.platform == "win32" and not is_public()
 
 
 def can_ask_claude() -> bool:
+    """Claude를 쓸 수 있는지. API 키가 있고 내 컴퓨터에서 돌릴 때만 된다."""
     return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()) and not is_public()
 
 

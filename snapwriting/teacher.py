@@ -22,18 +22,22 @@ from .schemas import ExplainRequest, Explanation, Fixed, GradeRequest, Query
 SHORT = 700  # 문장 하나를 다루는 답의 최대 길이(토큰)
 
 
+# 한 번 더 보기의 답: 받은 문장이 틀렸는지 맞는지, 셋 가운데 하나
 class SecondLook(BaseModel):
     verdict: Literal["문장1은 문법이 틀렸다", "문장1은 원문과 뜻이 다르다", "문장1도 맞는 문장이다"]
 
 
 class Teacher:
+    """선생님 에이전트: 영어 문장을 채점하고, 틀린 곳을 문법 카드에 기대어 설명한다."""
     def __init__(self, book: GrammarBook, gemma: Gemma, claude: Claude):
+        """book은 문법 카드, gemma는 채점과 해설에 쓰는 로컬 AI, claude는 해설을 Claude에게 맡길 때 쓴다."""
         self.book = book
         self.gemma = gemma
         self.claude = claude
 
     # ------------------------------------------------------------ 채점
     def grade(self, req: GradeRequest) -> dict:
+        """채점: 규칙 검사 → 원본과 같은지 → Gemma가 고치기 → 한 번 더 보기 → 바뀐 낱말 표시."""
         refusal = checks.refuse_to_grade(req.text, req.en)
         if refusal:
             return {"result": "invalid", "message": refusal}
@@ -48,6 +52,7 @@ class Teacher:
 
     # ------------------------------------------------------------ 해설
     def explain(self, req: ExplainRequest) -> dict:
+        """해설: Gemma나 Claude가 문법 카드를 찾아 근거로 삼고, 고칠 점을 설명한다."""
         answer = self._ask_claude(req) if req.by == "claude" else self._ask_gemma(req)
         explanation: Explanation = answer.pop("explanation")
         return {"by": req.by, **present(explanation, req.text, self.book), **answer}
@@ -76,10 +81,12 @@ class Teacher:
 
 
 def correct() -> dict:
+    """맞았다는 채점 결과."""
     return {"result": "correct"}
 
 
 def wrong(text: str, fixed: str) -> dict:
+    """틀렸다는 채점 결과와, 두 문장에서 바뀐 낱말 표시."""
     return {"result": "wrong", "fixed": fixed, "marks": checks.compare(text, fixed)}
 
 
@@ -119,6 +126,7 @@ def grade_sample(sample: dict, index: int, text: str) -> dict | None:
 
 
 def explain_sample(sample: dict, index: int, text: str, book: GrammarBook) -> dict | None:
+    """체험하기 예시에 저장된 해설을 꺼낸다. 없으면 None."""
     saved = sample_answer(sample, index, text)
     if not saved or not saved.get("points"):
         return None

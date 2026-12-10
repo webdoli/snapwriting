@@ -17,6 +17,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Card:
+    """문법 카드 한 장: id, 제목, 본문."""
     id: str
     title: str
     text: str
@@ -34,10 +35,12 @@ def grams(text: str) -> list[str]:
 
 
 class GrammarBook:
+    """문법 카드 묶음. BM25로 질문에 맞는 카드를 찾는다."""
     # BM25의 손잡이 두 개. K1: 같은 말이 여러 번 나올 때 점수를 얼마나 더 줄지. B: 긴 카드를 얼마나 깎을지.
     K1, B = 1.2, 0.5
 
     def __init__(self, cards: list[Card]):
+        """카드마다 낱말 조각을 세어 검색 색인을 만든다."""
         self.cards = cards
         # 제목에 나온 말이 본문에 나온 말보다 중요하므로 세 번 센다
         self._bags = [Counter(grams(f"{c.title} {c.title} {c.title} {c.text}")) for c in cards]
@@ -62,6 +65,7 @@ class GrammarBook:
         return rarity * count * (self.K1 + 1) / (count + self.K1 * (1 - self.B + self.B * length / self._average))
 
     def get(self, card_id: str) -> Card | None:
+        """id로 카드 한 장을 찾는다. '[g2-1]'처럼 괄호가 붙어 와도 된다."""
         return next((c for c in self.cards if c.id == card_id.strip().strip("[]")), None)
 
     @classmethod

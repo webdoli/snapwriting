@@ -23,12 +23,14 @@ class Gemma:
     """다듬기는 받은 글을 그대로 돌려주고, 제목은 차례로 짓는다. 멈추게 할 수도 있다."""
 
     def __init__(self):
+        """미리 정한 제목을 차례대로 준다. stuck이면 멈춘 것처럼 오류를 낸다."""
         self.titles = iter(["아침 글은 솔직하다", "걸으면 생각이 정리된다", "새로 찍은 쪽의 제목"])
         self.asked: list[str] = []
         self.systems: list[str] = []
         self.stuck = False
 
     def ask(self, system, prompt, schema, **options):
+        """글 다듬기에는 받은 글을 그대로, 제목 짓기에는 준비된 제목을 준다."""
         self.asked.append(schema.__name__)
         self.systems.append(system)
         if self.stuck:
@@ -39,11 +41,14 @@ class Gemma:
 
 
 class Blogger:
+    """글을 실제로 올리지 않고 기록만 하는 가짜 블로거."""
     def __init__(self):
+        """올린 글을 모아 둔다. broken이면 연결 오류를 낸다."""
         self.posts: list[dict] = []
         self.broken = False
 
     def post(self, title, content, labels, *, draft, before=None):
+        """올린 글을 기록하고 임시글로 올린 것처럼 답한다."""
         if self.broken:
             raise AppError("구글에 연결하지 못했습니다.")
         self.posts.append({"title": title, "content": content, "labels": labels, "draft": draft, "before": before})
@@ -52,6 +57,7 @@ class Blogger:
 
 @pytest.fixture()
 def shelf(tmp_path, monkeypatch):
+    """가짜 사진이 든 책 폴더와 가짜 Gemma, 블로거로 드라이브 정리를 준비한다."""
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
     root = tmp_path / "독서리뷰"
     folder = root / "걷기와 쓰기 - 김작가"
@@ -76,10 +82,12 @@ def shelf(tmp_path, monkeypatch):
 
 
 def result(folder) -> str:
+    """책 폴더에 남은 결과 파일을 읽는다."""
     return (folder / config.RESULT_FILE).read_text(encoding="utf-8-sig")
 
 
 def test_a_book_folder_becomes_a_draft(shelf):
+    """책 폴더가 챕터, 제목, 출처가 든 블로거 임시글이 되고, 화면에서 열 토픽과 결과 파일도 남는다."""
     me, root, folder, gemma, blogger, reads = shelf
     assert me.run(root)
 
@@ -102,6 +110,7 @@ def test_a_book_folder_becomes_a_draft(shelf):
 
 
 def test_nothing_new_means_nothing_to_do(shelf):
+    """바뀐 사진이 없으면 다시 읽지도, 묻지도, 올리지도 않는다."""
     me, root, folder, gemma, blogger, reads = shelf
     me.run(root)
     before = (len(reads), len(gemma.asked), len(blogger.posts))
@@ -110,6 +119,7 @@ def test_nothing_new_means_nothing_to_do(shelf):
 
 
 def test_a_new_photo_updates_the_same_post(shelf):
+    """새 사진이 생기면 그 사진만 읽고 같은 글을 고친다."""
     me, root, folder, gemma, blogger, reads = shelf
     me.run(root)
     (folder / "IMG_4.jpg").write_text("서른 쪽의 새 글이다.\n30", encoding="utf-8")
@@ -124,6 +134,7 @@ def test_a_new_photo_updates_the_same_post(shelf):
 
 
 def test_an_unreadable_photo_is_reported(shelf):
+    """읽지 못한 사진은 그 까닭과 함께 결과 파일에 적는다."""
     me, root, folder, gemma, blogger, reads = shelf
     (folder / "IMG_5.jpg").write_text(" ", encoding="utf-8")
     assert me.run(root)
@@ -132,6 +143,7 @@ def test_an_unreadable_photo_is_reported(shelf):
 
 
 def test_when_the_ai_is_stuck_the_book_waits_for_the_next_check(shelf):
+    """AI가 멈추면 올리지 않고 다음 확인 때 다시 한다."""
     me, root, folder, gemma, blogger, reads = shelf
     gemma.stuck = True
     assert not me.run(root)
@@ -143,6 +155,7 @@ def test_when_the_ai_is_stuck_the_book_waits_for_the_next_check(shelf):
 
 
 def test_when_blogger_fails_only_the_posting_is_tried_again(shelf):
+    """블로거에 올리지 못했으면 다음에는 읽기와 제목 짓기 없이 올리기만 다시 한다."""
     me, root, folder, gemma, blogger, reads = shelf
     blogger.broken = True
     assert not me.run(root)
@@ -157,6 +170,7 @@ def test_when_blogger_fails_only_the_posting_is_tried_again(shelf):
 
 # ================================================================ Claude 교정
 def test_proofread_pages_are_only_joined(shelf):
+    """Claude가 교정한 쪽은 줄만 잇고, 고친 낱말과 든 돈을 남긴다."""
     me, root, folder, gemma, blogger, reads = shelf
     fix = [{"now": "솔직하다.", "was": "솔직하마.", "by": "claude"}]
     me.claude.append(lambda text: Checked(text, fix if "솔직" in text else [], proofread=True, cost=0.02))
@@ -171,6 +185,7 @@ def test_proofread_pages_are_only_joined(shelf):
 
 
 def test_when_claude_does_not_answer_the_book_waits(shelf):
+    """Claude가 답하지 않으면 올리지 않고 다음 확인을 기다린다."""
     me, root, folder, gemma, blogger, reads = shelf
     me.claude.append(lambda text: Checked(text, note="Claude 교정을 하지 못했습니다. Claude 서버에 연결하지 못했습니다.", retry=True))
     assert not me.run(root)
@@ -182,6 +197,7 @@ def test_when_claude_does_not_answer_the_book_waits(shelf):
 
 
 def test_paid_proofreading_is_kept_when_gemma_stops(shelf):
+    """Gemma가 멈춰도 돈을 내고 교정한 글은 저장해 두어 다시 교정하지 않는다."""
     me, root, folder, gemma, blogger, reads = shelf
     me.claude.append(lambda text: Checked(text, proofread=True, cost=0.02))
     gemma.stuck = True
@@ -195,6 +211,7 @@ def test_paid_proofreading_is_kept_when_gemma_stops(shelf):
 
 
 def test_pages_left_unproofread_are_listed(shelf):
+    """교정 없이 둔 사진은 그 까닭과 함께 결과 파일에 적는다."""
     me, root, folder, gemma, blogger, reads = shelf
     me.claude.append(lambda text: Checked(text, note="이번 달 Claude 한도($5)를 다 썼습니다."))
     assert me.run(root)
@@ -204,11 +221,13 @@ def test_pages_left_unproofread_are_listed(shelf):
 
 
 def test_book_names():
+    """폴더 이름 '책 이름 - 지은이'를 둘로 나눈다."""
     assert drive.book_name("걷기와 쓰기 - 김작가") == ("걷기와 쓰기", "김작가")
     assert drive.book_name("걷기와 쓰기") == ("걷기와 쓰기", "")
 
 
 def test_the_drive_folder_can_be_set(tmp_path, monkeypatch):
+    """드라이브 폴더를 설정으로 정할 수 있고, 없는 폴더면 None."""
     monkeypatch.setattr(config, "DRIVE_DIR", str(tmp_path))
     assert drive.find_root() == tmp_path
     monkeypatch.setattr(config, "DRIVE_DIR", str(tmp_path / "없는 폴더"))

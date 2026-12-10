@@ -24,6 +24,7 @@ TITLE_READ = 2500  # 제목을 지을 때 모델에게 보여 주는 앞부분�
 
 @dataclass
 class Page:
+    """사진 한 장에서 읽은 쪽."""
     photo: str  # 사진 파일 이름
     text: str  # 다듬은 글. 문단 사이는 줄바꿈
     pages: list[int] = field(default_factory=list)  # 사진 속 쪽 번호. 펼친 두 쪽을 찍었으면 둘, 못 찾았으면 비어 있다
@@ -31,15 +32,18 @@ class Page:
 
 @dataclass
 class Chapter:
+    """쪽 번호가 이어지는 쪽들을 묶은 챕터."""
     parts: list[Page]
     title: str = ""
 
     @property
     def pages(self) -> list[int]:
+        """챕터에 든 쪽 번호를 겹치지 않게 차례대로 돌려준다."""
         return sorted({n for p in self.parts for n in p.pages})
 
     @property
     def text(self) -> str:
+        """챕터의 글. 쪽에서 끊긴 문장은 이어 붙인다."""
         return join_pages([p.text for p in self.parts])
 
     def label(self) -> str:
@@ -80,6 +84,7 @@ def find_page_numbers(raw: str) -> tuple[list[int], set[int]]:
 
 
 def page_numbers(raw: str) -> list[int]:
+    """읽은 글에서 쪽 번호만 찾아 돌려준다."""
     return find_page_numbers(raw)[0]
 
 
@@ -144,6 +149,7 @@ def in_order(pages: list[Page]) -> list[Page]:
 
 
 def similar(a: str, b: str) -> float:
+    """빈칸을 빼고 두 글이 얼마나 비슷한지 0~1로 잰다."""
     a, b = re.sub(r"\s", "", a), re.sub(r"\s", "", b)
     return SequenceMatcher(None, a, b, autojunk=False).ratio()
 
@@ -191,12 +197,14 @@ def sentences(text: str) -> list[str]:
 
 
 # ================================================================ 챕터 제목 (Gemma)
+# 챕터 제목 짓기의 답: 중심 문장과 제목
 class Titled(BaseModel):
     key: str  # 이 대목의 중심 문장. 먼저 글에서 그대로 옮겨 적게 해서 제목이 글에 기대게 한다
     title: str
 
 
 def clean_title(title: str) -> str:
+    """제목 앞뒤의 따옴표와 괄호, 끝의 마침표를 뗀다."""
     return title.strip().strip("\"'“”‘’「」『』《》<>").strip().rstrip(".")
 
 
@@ -245,6 +253,7 @@ def name_chapters(gemma, found: list[Chapter], book: str, known: dict[str, str] 
 
 # ================================================================ 블로그 글
 def source(name: str, by: str) -> str:
+    """출처 표기: 『책 이름』, 지은이"""
     return f"『{name}』" + (f", {by}" if by else "")
 
 

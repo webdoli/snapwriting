@@ -36,7 +36,9 @@ def load_options() -> dict:
 
 
 class Gemma:
+    """Ollama로 내 컴퓨터에서 돌리는 Gemma에 묻는 창구."""
     def __init__(self, client: httpx.Client | None = None):
+        """client는 Ollama 서버에 요청을 보낼 HTTP 클라이언트다(테스트에서는 가짜)."""
         self.client = client or httpx.Client(base_url=config.OLLAMA_URL, timeout=httpx.Timeout(300, connect=3))
 
     def ask(self, system: str, prompt: str, schema: Type[BaseModel], *, temperature: float = 0.0, limit: int = 4000) -> Any:
@@ -57,6 +59,7 @@ class Gemma:
             raise AppError("AI가 약속한 형식과 다른 답을 냈습니다. 다시 시도해 주세요.") from e
 
     def _chat(self, system: str, prompt: str, schema: Type[BaseModel], temperature: float, limit: int) -> dict:
+        """대화 한 번을 보낸다. 답은 schema 모양의 JSON으로, 조각조각 흘려 받는다."""
         body = {
             "model": config.GEMMA_MODEL,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],

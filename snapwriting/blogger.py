@@ -63,7 +63,9 @@ SCOPE_MISSING = "로그인할 때 블로그 권한을 허용하지 않았습니�
 
 
 class Blogger:
+    """구글 블로거 API로 글을 올리고 고친다. 구글 로그인(OAuth) 토큰도 여기서 다룬다."""
     def __init__(self, client: httpx.Client | None = None, folder: Path | None = None):
+        """client는 구글에 요청을 보낼 HTTP 클라이언트(테스트에서는 가짜), folder는 열쇠 파일과 토큰을 두는 폴더다."""
         self.client = client or httpx.Client(timeout=30)
         self.folder = folder or config.GOOGLE_DIR
         self.access, self.expires = "", 0.0
@@ -83,12 +85,14 @@ class Blogger:
         )
 
     def saved(self) -> dict:
+        """저장해 둔 토큰과 고른 블로그 정보를 읽는다. 없거나 깨졌으면 빈 dict."""
         try:
             return json.loads((self.folder / TOKEN_FILE).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
 
     def _save(self, **values) -> None:
+        """주어진 값을 저장된 정보에 덧붙여 토큰 파일에 쓴다."""
         self.folder.mkdir(exist_ok=True)
         (self.folder / TOKEN_FILE).write_text(json.dumps({**self.saved(), **values}, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -111,7 +115,9 @@ class Blogger:
         answer: dict[str, str] = {}
 
         class Reply(BaseHTTPRequestHandler):
+            """구글 로그인을 마친 브라우저가 돌아오는 주소를 받는 작은 웹 서버의 처리기."""
             def do_GET(self):  # noqa: N802 (http.server가 정한 이름)
+                """돌아온 주소에서 일회용 코드를 꺼내고, 브라우저 창에 결과를 보여 준다."""
                 query = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
                 if "state" in query:
                     answer.update(query)
@@ -125,6 +131,7 @@ class Blogger:
                 self.wfile.write(body)
 
             def log_message(self, *args):
+                """요청 기록을 화면에 찍지 않는다."""
                 pass  # 주소에 담긴 일회용 코드를 화면에 찍지 않는다
 
         server = HTTPServer(("127.0.0.1", 0), Reply)
@@ -159,10 +166,12 @@ class Blogger:
         self._keep(body)
 
     def choose(self, blog: dict) -> None:
+        """글을 올릴 블로그를 정해 저장한다."""
         self._save(blog_id=blog["id"], blog_name=blog.get("name", ""))
 
     # ------------------------------------------------------------ 출입증(액세스 토큰)
     def _token_request(self, form: dict, refused: str) -> dict:
+        """구글 토큰 서버에 요청을 보내고 답을 돌려준다. 거절되면 refused를 오류 메시지로 쓴다."""
         try:
             res = self.client.post(TOKEN_URL, data=form)
         except httpx.HTTPError as e:
@@ -174,6 +183,7 @@ class Blogger:
         return res.json()
 
     def _keep(self, body: dict) -> None:
+        """받은 접근 토큰과 만료 시각을 기억한다. 만료 1분 전부터는 새로 받는다."""
         self.access = body["access_token"]
         self.expires = time.time() + int(body.get("expires_in", 3600)) - 60
 
@@ -189,6 +199,7 @@ class Blogger:
         return self.access
 
     def _call(self, method: str, path: str, **options) -> dict:
+        """블로거 API를 부르고, 구글이 돌려준 오류를 알아듣기 쉬운 한국어 메시지로 바꾼다. 글이 지워졌으면(404) Gone."""
         try:
             res = self.client.request(method, API + path, headers={"Authorization": f"Bearer {self._token()}"}, **options)
         except httpx.HTTPError as e:
@@ -237,6 +248,7 @@ class Blogger:
 
     @staticmethod
     def _pack(blog: str, post: dict, status: str, *, fresh: bool) -> dict:
+        """블로거의 답에서 필요한 것(글 id, 주소, 상태, 고친 시각, 편집 주소)만 추린다."""
         return {
             "id": post["id"], "url": post.get("url", ""), "status": post.get("status", status), "updated": post.get("updated", ""),
             "edit": f"https://www.blogger.com/blog/post/edit/{blog}/{post['id']}", "fresh": fresh, "kept": False,

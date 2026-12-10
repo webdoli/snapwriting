@@ -28,11 +28,14 @@ class OverLimit(AppError):
 
 
 class Claude:
+    """Claude API에 묻는 창구. 쓴 돈을 적어 두고 달마다 한도를 지킨다."""
     def __init__(self, client: Any = None):
+        """client는 Anthropic 클라이언트다. 테스트에서는 가짜를 넣고, 없으면 처음 쓸 때 만든다."""
         self._client = client
 
     @property
     def client(self) -> Any:
+        """Anthropic 클라이언트를 처음 쓸 때 만든다."""
         if self._client is None:
             self._client = anthropic.Anthropic()  # 키는 환경변수 ANTHROPIC_API_KEY 에서 SDK가 직접 읽는다
         return self._client
@@ -64,6 +67,7 @@ class Claude:
         return parse(message, schema), cost_of(message)
 
     def _call(self, system: str, messages: list[dict], schema: Type[BaseModel], *, tool: dict | None = None, allow_tools: bool = True) -> Any:
+        """한 번 요청한다. 이번 달 한도를 넘었으면 묻지 않고, 받은 답의 요금을 기록한다."""
         if spent_this_month() >= config.CLAUDE_MONTH_LIMIT:
             raise OverLimit(
                 f"이번 달 Claude 한도(${config.CLAUDE_MONTH_LIMIT:g})를 다 썼습니다. 다음 달 1일부터 다시 씁니다. "
@@ -93,6 +97,7 @@ class Claude:
 
 
 def parse(message: Any, schema: Type[BaseModel]) -> Any:
+    """Claude가 낸 글을 schema 모양으로 읽는다. 모양이 다르면 AppError."""
     answer = "".join(b.text for b in message.content if b.type == "text")
     try:
         return schema.model_validate_json(answer)
@@ -130,10 +135,12 @@ _lock = threading.Lock()
 
 
 def _month() -> str:
+    """요금을 달별로 적는 열쇠(예: 2026-12)."""
     return f"{datetime.now():%Y-%m}"
 
 
 def _spending() -> dict:
+    """달별로 쓴 돈을 적은 파일을 읽는다. 없거나 깨졌으면 빈 dict."""
     try:
         data = json.loads((config.DATA_DIR / config.SPEND_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):

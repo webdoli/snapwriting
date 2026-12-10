@@ -49,6 +49,7 @@ def port_taken(port: int) -> bool:
 
 
 def main() -> None:
+    """필요한 패키지를 설치하고 서버를 켠 뒤, 서버가 대답하면 브라우저로 화면을 연다."""
     if sys.version_info < (3, 12):
         sys.exit("Python 3.12 이상이 필요합니다. https://www.python.org 에서 새 버전을 설치해 주세요.")
     try:

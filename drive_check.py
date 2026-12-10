@@ -35,6 +35,7 @@ LOG = config.DATA_DIR / "drive.log"
 
 
 def say_to_log() -> logging.Logger:
+    """data/drive.log에 기록하는 로거를 만든다."""
     config.DATA_DIR.mkdir(exist_ok=True)
     logging.basicConfig(filename=LOG, encoding="utf-8", level=logging.INFO, format="%(asctime)s %(message)s")
     return logging.getLogger("drive")
@@ -63,6 +64,7 @@ def check_once(say) -> bool:
 
 
 def daily() -> None:
+    """작업 스케줄러가 부르는 매일 확인. 못 끝냈으면 한 시간 뒤에 다시, 모두 세 번까지 해 본다."""
     log = say_to_log()
     for turn in range(1, TRIES + 1):
         try:
@@ -76,6 +78,7 @@ def daily() -> None:
 
 # ---------------------------------------------------------------- 처음 설정
 def setup() -> None:
+    """처음 설정: 구글 로그인, 올릴 블로그 고르기, 매일 확인할 시각 등록."""
     root = find_root()
     print(f"드라이브 폴더: {root}" if root else f"구글 드라이브의 '{config.DRIVE_FOLDER}' 폴더를 아직 찾지 못했습니다. 드라이브 앱에서 만들어 두면 됩니다.")
     blogger = Blogger()
@@ -110,6 +113,7 @@ def setup() -> None:
 
 
 def ask(question: str) -> str:
+    """질문을 보여 주고 답을 받는다. 입력할 수 없는 창이면 빈 답."""
     try:
         return input(question).strip()
     except EOFError:
@@ -117,6 +121,7 @@ def ask(question: str) -> str:
 
 
 def open_and_show(url: str) -> None:
+    """로그인 주소를 브라우저로 연다. 열리지 않으면 주소를 화면에 보여 준다."""
     import webbrowser
 
     if not webbrowser.open(url):
@@ -139,6 +144,7 @@ def schedule(at: str) -> None:
 
 
 def unschedule() -> None:
+    """작업 스케줄러에서 매일 확인을 지운다."""
     done = subprocess.run(["schtasks", "/Delete", "/TN", TASK, "/F"], capture_output=True, text=True)
     print("매일 확인을 그만두었습니다." if done.returncode == 0 else "등록된 매일 확인이 없습니다.")
 
