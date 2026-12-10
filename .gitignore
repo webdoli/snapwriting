@@ -1,0 +1,18 @@
+# 비밀 값. 절대 올리지 않는다.
+.env
+.env.local
+google/
+
+# 내 토픽(개인 자료)
+data/
+
+# 과제 제출물(문서, 영상, 압축 파일)은 따로 낸다. 저장소에는 코드만 둔다.
+docs/
+submit/
+
+# 자동으로 생기는 것
+.venv/
+.vercel/
+__pycache__/
+*.pyc
+.pytest_cache/

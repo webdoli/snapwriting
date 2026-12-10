@@ -1,0 +1,16 @@
+# 인터넷 체험판에 올리지 않는 것
+.env
+google
+drive_check.py
+drive_check.bat
+drive_setup.bat
+.venv
+data
+tests
+docs
+submit
+tools
+run_local.bat
+run_local.py
+__pycache__
+.pytest_cache

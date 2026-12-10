@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>스냅라이팅</title>
+  <meta name="description" content="책갈피를 꽂은 페이지를 찍으면 리뷰가 완성되고, 그 리뷰를 내 영어로 다시 쓰는 영작 연습">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 3h15l8 8v18H5z' fill='%23fff'/><path d='M20 3v8h8z' fill='%23e0b400'/><path d='M5 3h15l8 8v18H5z' fill='none' stroke='%23101b2d' stroke-width='2'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="bar">
+    <button type="button" class="logo" id="go-home" title="처음 화면으로"><i></i>스냅라이팅</button>
+    <nav class="stages" id="stages" aria-label="단계" hidden></nav>
+    <span class="cost" id="cost" hidden></span>
+    <div class="board" id="board" hidden>
+      <span>완성 <b class="ok" id="greens"></b></span>
+      <span>연속 <b class="hot" id="streak"></b></span>
+      <span>틀린 횟수 <b class="no" id="wrongs"></b></span>
+      <span>시간 <b id="clock"></b><small id="best"></small></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ 왼쪽: 귀퉁이를 접은 종이 ============ -->
+    <section class="sheet"><div class="paper" id="paper">
+
+      <!-- 처음 화면 -->
+      <div id="home">
+        <h1>책갈피를 찍으면<br>리뷰가 완성됩니다</h1>
+        <p class="lead">책갈피를 꽂은 페이지를 찍어 올리면 AI가 짧은 한글 리뷰와 영문판을 함께 만들어 줍니다. 한글 문장 아래에 내 영어로 써서 맞히면 아나운서가 읽어 주고, 다 쓰면 블로그에 올립니다.</p>
+        <p class="note warn" id="reason" hidden></p>
+
+        <section id="new-box">
+          <h2>새 토픽</h2>
+          <form class="new" id="new">
+            <label>책 이름이나 주제<input id="new-name" maxlength="80" required placeholder="예: 낙엽을 태우면서" autocomplete="off"></label>
+            <label>지은이나 출처<input id="new-by" maxlength="80" placeholder="예: 이효석 (안 적어도 돼요)" autocomplete="off"></label>
+            <button class="main-button" type="submit">만들기</button>
+          </form>
+        </section>
+
+        <section id="topics-box" hidden>
+          <h2>내 토픽</h2>
+          <div id="topics"></div>
+        </section>
+
+        <section>
+          <h2>체험하기 <small>준비된 글로 바로 시작</small></h2>
+          <div id="samples"></div>
+        </section>
+      </div>
+
+      <!-- 1. 사진 모으기 -->
+      <div id="collect" hidden>
+        <h2 class="headline"><span class="t-name"></span> <small class="t-by"></small></h2>
+        <div class="drop" id="drop">
+          <label class="main-button" for="files">사진 올리기</label>
+          <input id="files" type="file" accept="image/*" multiple class="hidden-input">
+          <button class="plain-button" type="button" id="paste-open">글 붙여 넣기</button>
+          <span class="note">사진을 여기로 끌어 놓아도 됩니다.</span>
+        </div>
+        <form class="paste" id="paste" hidden>
+          <textarea id="paste-text" rows="5" maxlength="8000" placeholder="책이나 기사에서 옮겨 온 글을 붙여 넣으세요."></textarea>
+          <button class="plain-button" type="submit">넣기</button>
+        </form>
+        <p class="note" id="collect-tip">마음에 든 문장을 눌러 형광펜을 칠하면 그 문장을 중심으로 리뷰를 씁니다. 고르지 않아도 됩니다. <span id="changed-tip" hidden>점선은 AI가 고친 글자이니 사진과 견주어 보세요.</span></p>
+        <ol class="pages" id="pages"></ol>
+        <div class="foot">
+          <button class="main-button" type="button" id="make">리뷰 만들기</button>
+          <span class="note" id="picked"></span>
+        </div>
+      </div>
+
+      <!-- AI가 일하는 동안 -->
+      <div id="making" hidden>
+        <h2 class="headline" id="making-title"></h2>
+        <ol class="steps" id="steps" aria-live="polite"></ol>
+        <p class="note"><b id="making-time"></b></p>
+        <button class="plain-button" type="button" id="making-back" hidden>돌아가기</button>
+      </div>
+
+      <!-- 2. 리뷰: 한글판과 영문판. 한글판에서 영작을 연습한다 -->
+      <div id="read" hidden>
+        <p class="kicker"><span class="t-name"></span> <span class="t-by"></span></p>
+        <h2 class="headline"><span class="t-ko"></span> <small class="t-en" lang="en"></small></h2>
+        <div class="tabs" role="tablist" aria-label="한글판과 영문판">
+          <button type="button" role="tab" id="tab-ko">한글판</button>
+          <button type="button" role="tab" id="tab-en">영문판</button>
+          <span class="note" id="tab-note"></span>
+        </div>
+        <ol class="sentences" id="read-lines"></ol>
+        <div class="foot">
+          <button class="main-button" type="button" id="practice">영작 연습</button>
+          <button class="main-button" type="button" id="to-done" hidden>블로그에 올리기</button>
+          <button class="plain-button" type="button" id="retry-read" hidden>다시 도전</button>
+          <button class="plain-button" type="button" id="edit-ko">한글 고치기</button>
+          <button class="plain-button" type="button" id="share-now" hidden></button>
+        </div>
+        <details class="made" id="made"><summary>어떤 글에서 나왔나요?</summary><div id="made-from"></div></details>
+      </div>
+
+      <!-- 한글 리뷰 고치기 -->
+      <div id="draft" hidden>
+        <h2 class="headline">한글 리뷰 고치기</h2>
+        <p class="note">내 말과 다른 곳은 눌러서 고치세요. 고친 글로 영문판을 다시 만듭니다.</p>
+        <label class="field">제목<input id="draft-title" maxlength="100"></label>
+        <div id="draft-parts"></div>
+        <div class="foot">
+          <button class="main-button" type="button" id="translate">고친 글로 영문판 만들기</button>
+          <button class="plain-button" type="button" id="rewrite">리뷰 다시 쓰기</button>
+          <button class="plain-button" type="button" id="draft-back">고치지 않고 돌아가기</button>
+        </div>
+      </div>
+
+      <!-- 3. 발행 -->
+      <div id="done" hidden>
+        <h2 class="headline">모두 맞혔어요</h2>
+        <div class="result" id="result" hidden></div>
+        <p class="tally" id="tally"></p>
+        <section id="records-box" hidden>
+          <h2>기록 <small>걸린 시간에 채점을 기다린 시간은 넣지 않았어요</small></h2>
+          <ol class="records" id="records"></ol>
+          <button class="plain-button" type="button" id="retry">다시 도전해서 기록 깨기</button>
+        </section>
+        <section id="share-box">
+          <h2>첨삭본</h2>
+          <p class="note">틀렸던 문장을 그림으로 만들어 카카오톡에 보내 두고 틈날 때 보세요.</p>
+          <button class="plain-button" type="button" id="share-done">첨삭본 보내기</button>
+        </section>
+        <section>
+          <h2>블로그에 올리기</h2>
+          <label class="field">제목<input id="post-title" maxlength="200"></label>
+          <div class="post" id="post"></div>
+          <div class="publish-row">
+            <select id="blogs" aria-label="블로그 고르기" hidden></select>
+            <button class="main-button" type="button" id="publish">구글 블로거에 발행</button>
+            <button class="plain-button" type="button" id="copy">글 복사하기</button>
+            <label><input type="checkbox" id="with-ko"> 한글도 함께</label>
+            <label id="draft-row"><input type="checkbox" id="as-draft"> 임시글로 저장</label>
+          </div>
+          <p class="note" id="publish-note" role="status"></p>
+        </section>
+      </div>
+    </div></section>
+
+    <!-- ============ 오른쪽: 사진 또는 스튜디오 ============ -->
+    <section class="viewer" id="viewer" aria-label="사진" hidden>
+      <div class="photo" id="photo-area"><canvas id="photo"></canvas><i id="crop" hidden></i></div>
+      <div class="viewer-foot">
+        <span>사진에서 네모를 그리면 그 부분만 다시 읽을 수 있어요.</span>
+        <button type="button" class="ghost-button" id="reread" hidden>이 부분만 읽기</button>
+        <button type="button" class="ghost-button" id="rotate">돌리기</button>
+      </div>
+    </section>
+
+    <section class="studio" id="studio" aria-label="스튜디오">
+      <div class="screen">
+        <div id="anchor"></div>
+        <span class="lamp">ON AIR</span>
+        <select class="voice" id="voice" aria-label="아나운서 목소리"></select>
+        <div class="third"><b>스냅라이팅</b><span id="caption"></span></div>
+      </div>
+
+      <div class="prompter" id="prompter" data-state="idle">
+        <div class="prompter-top"><span id="prompter-label">아나운서의 원고</span></div>
+        <div class="script">
+          <p class="cue" id="cue"></p>
+          <p class="reading" id="reading" lang="en" hidden></p>
+        </div>
+      </div>
+
+      <div class="coach" id="coach" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- 첨삭본 보내기 -->
+  <dialog id="share">
+    <h2>첨삭본 보내기</h2>
+    <div class="share-image"><canvas id="share-canvas"></canvas></div>
+    <div class="foot">
+      <button class="main-button" type="button" id="share-copy">그림 복사</button>
+      <button class="plain-button" type="button" id="share-send" hidden>공유하기</button>
+      <button class="plain-button" type="button" id="share-save">그림 저장</button>
+      <button class="plain-button" type="button" id="share-close">닫기</button>
+    </div>
+    <p class="note" id="share-note" role="status"></p>
+  </dialog>
+
+  <script src="/static/util.js"></script>
+  <script src="/static/anchor.js"></script>
+  <script src="/static/blogger.js"></script>
+  <script src="/static/collect.js"></script>
+  <script src="/static/review.js"></script>
+  <script src="/static/write.js"></script>
+  <script src="/static/share.js"></script>
+  <script src="/static/publish.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

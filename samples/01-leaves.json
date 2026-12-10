@@ -1,0 +1,352 @@
+{
+ "name": "낙엽을 태우면서",
+ "by": "이효석",
+ "origin": "체험용으로 미리 만들어 둔 글입니다. 인용한 구절은 이효석의 수필 「낙엽을 태우면서」에서 옮겼습니다(저작권이 끝난 글). ‘내 생각’은 지어낸 예시이고, 리뷰·영문·채점·해설은 AI가 만든 것을 다듬어 저장했습니다.",
+ "pages": [
+  {
+   "id": "p1",
+   "no": "",
+   "text": "낙엽 타는 냄새 같이 좋은 것이 있을까. 가제 볶아낸 커피의 냄새가 난다. 잘 익은 개암 냄새가 난다.",
+   "sentences": [
+    {
+     "t": "낙엽 타는 냄새 같이 좋은 것이 있을까.",
+     "on": true
+    },
+    {
+     "t": "가제 볶아낸 커피의 냄새가 난다.",
+     "on": true
+    },
+    {
+     "t": "잘 익은 개암 냄새가 난다.",
+     "on": true
+    }
+   ],
+   "changes": [],
+   "thought": "나는 낙엽을 쓸어 버리기만 했지, 그 냄새를 맡아 볼 생각은 하지 못했다."
+  },
+  {
+   "id": "p2",
+   "no": "",
+   "text": "향기로운 냄새를 맡고 있노라면 별안간 맹렬한 생활의 의욕을 느끼게 된다.",
+   "sentences": [
+    {
+     "t": "향기로운 냄새를 맡고 있노라면 별안간 맹렬한 생활의 의욕을 느끼게 된다.",
+     "on": true
+    }
+   ],
+   "changes": [],
+   "thought": "나는 갓 마른 빨래를 갤 때 그런 기분이 든다."
+  },
+  {
+   "id": "p3",
+   "no": "",
+   "text": "지상 천국은 별다른 곳이 아니다. 늘 들어가는 집안의 목욕실이 바로 그것인 것이다.",
+   "sentences": [
+    {
+     "t": "지상 천국은 별다른 곳이 아니다.",
+     "on": true
+    },
+    {
+     "t": "늘 들어가는 집안의 목욕실이 바로 그것인 것이다.",
+     "on": true
+    }
+   ],
+   "changes": [],
+   "thought": "나의 천국은 비 오는 날의 작은 부엌이다."
+  }
+ ],
+ "review": {
+  "title_ko": "일상 속에서 발견한 작은 천국",
+  "title_en": "Little Heavens in Everyday Life",
+  "parts": [
+   {
+    "ko": "",
+    "en": ""
+   }
+  ],
+  "lines": [
+   {
+    "ko": "나는 이효석의 「낙엽을 태우면서」를 읽었다.",
+    "en": "I read Lee Hyo-seok's essay “Burning Fallen Leaves.”",
+    "words": [
+     {
+      "ko": "수필",
+      "en": "essay"
+     },
+     {
+      "ko": "태우다",
+      "en": "burn"
+     },
+     {
+      "ko": "낙엽",
+      "en": "fallen leaves"
+     }
+    ],
+    "part": 0
+   },
+   {
+    "ko": "저자는 낙엽 타는 냄새가 갓 볶은 커피 냄새 같다고 말한다.",
+    "en": "The author says burning leaves smell like freshly roasted coffee.",
+    "words": [
+     {
+      "ko": "저자",
+      "en": "author"
+     },
+     {
+      "ko": "~한 냄새가 나다",
+      "en": "smell like"
+     },
+     {
+      "ko": "갓 볶은",
+      "en": "freshly roasted"
+     }
+    ],
+    "part": 0
+   },
+   {
+    "ko": "하지만 나는 낙엽을 쓸어 버리기만 했지 냄새를 맡아 볼 생각은 하지 못했다.",
+    "en": "But I only swept the leaves away and never thought to smell them.",
+    "words": [
+     {
+      "ko": "쓸어 버리다",
+      "en": "sweep away"
+     },
+     {
+      "ko": "~할 생각을 하다",
+      "en": "think to"
+     },
+     {
+      "ko": "냄새를 맡다",
+      "en": "smell"
+     }
+    ],
+    "part": 0
+   },
+   {
+    "ko": "저자는 그 냄새를 맡으면 갑자기 열심히 살고 싶어진다고 한다.",
+    "en": "He says the smell suddenly makes him want to live life to the fullest.",
+    "words": [
+     {
+      "ko": "~하고 싶게 하다",
+      "en": "make someone want to"
+     },
+     {
+      "ko": "갑자기",
+      "en": "suddenly"
+     },
+     {
+      "ko": "열심히 살다",
+      "en": "live life to the fullest"
+     }
+    ],
+    "part": 0
+   },
+   {
+    "ko": "나는 갓 마른 빨래를 갤 때 그런 기분이 든다.",
+    "en": "I feel the same way when I fold freshly dried laundry.",
+    "words": [
+     {
+      "ko": "그런 기분이 들다",
+      "en": "feel the same way"
+     },
+     {
+      "ko": "개다",
+      "en": "fold"
+     },
+     {
+      "ko": "빨래",
+      "en": "laundry"
+     }
+    ],
+    "part": 0
+   },
+   {
+    "ko": "저자에게 지상 천국은 날마다 들어가는 목욕실이다.",
+    "en": "For him, heaven on earth is the bathroom he uses every day.",
+    "words": [
+     {
+      "ko": "~에게",
+      "en": "for"
+     },
+     {
+      "ko": "지상 천국",
+      "en": "heaven on earth"
+     },
+     {
+      "ko": "목욕실",
+      "en": "bathroom"
+     }
+    ],
+    "part": 0
+   },
+   {
+    "ko": "나의 천국은 비 오는 날의 작은 부엌이다.",
+    "en": "My own heaven is a small kitchen on a rainy day.",
+    "words": [
+     {
+      "ko": "나만의",
+      "en": "my own"
+     },
+     {
+      "ko": "부엌",
+      "en": "kitchen"
+     },
+     {
+      "ko": "비 오는 날",
+      "en": "rainy day"
+     }
+    ],
+    "part": 0
+   }
+  ]
+ },
+ "answers": [
+  [
+   {
+    "text": "I was read Lee Hyo-seok's essay “Burning Fallen Leaves.”",
+    "show": true,
+    "fixed": "I read Lee Hyo-seok's essay “Burning Fallen Leaves.”",
+    "points": [
+     {
+      "wrong": "was read",
+      "right": "read",
+      "why": "내가 직접 읽은 것이므로 수동태를 쓰지 않고 능동태를 써야 합니다."
+     }
+    ],
+    "card": "g2-2",
+    "query": "수동태 오류"
+   },
+   {
+    "text": "I read an essay called “Burning Fallen Leaves” by Lee Hyo-seok.",
+    "show": true,
+    "fixed": ""
+   }
+  ],
+  [
+   {
+    "text": "The author say burning leaves smell like freshly roasted coffee.",
+    "show": true,
+    "fixed": "The author says burning leaves smell like freshly roasted coffee.",
+    "points": [
+     {
+      "wrong": "say",
+      "right": "says",
+      "why": "주어인 The author가 3인칭 단수이므로 동사에 -s를 붙여야 합니다."
+     }
+    ],
+    "card": "g2-1",
+    "query": "주어-동사 수 일치"
+   },
+   {
+    "text": "The author says the smell of burning leaves is like freshly roasted coffee.",
+    "show": true,
+    "fixed": ""
+   }
+  ],
+  [
+   {
+    "text": "But I only swept the leaves away and never thought smell them.",
+    "show": true,
+    "fixed": "But I only swept the leaves away and never thought to smell them.",
+    "points": [
+     {
+      "wrong": "thought smell",
+      "right": "thought to smell",
+      "why": "think 뒤에는 to부정사를 써야 합니다."
+     }
+    ],
+    "card": "g2-5",
+    "query": "to부정사 목적어"
+   },
+   {
+    "text": "But I just swept up the leaves and never thought of smelling them.",
+    "show": true,
+    "fixed": ""
+   }
+  ],
+  [
+   {
+    "text": "He says the smell suddenly makes him to want to live life to the fullest.",
+    "show": true,
+    "fixed": "He says the smell suddenly makes him want to live life to the fullest.",
+    "points": [
+     {
+      "wrong": "makes him to want",
+      "right": "makes him want",
+      "why": "사역동사 make 뒤에는 to를 쓰지 않고 동사원형을 씁니다."
+     }
+    ],
+    "card": "g2-12",
+    "query": "사역동사 목적격 보어 형태"
+   },
+   {
+    "text": "He says that the smell makes him suddenly want to live his life to the fullest.",
+    "show": true,
+    "fixed": ""
+   }
+  ],
+  [
+   {
+    "text": "I feel the same way when I folding freshly dried laundry.",
+    "show": true,
+    "fixed": "I feel the same way when I fold freshly dried laundry.",
+    "points": [
+     {
+      "wrong": "I folding",
+      "right": "I fold",
+      "why": "when 뒤에도 주어와 동사가 있어야 합니다. -ing 꼴만으로는 동사가 되지 못하므로 현재형 fold를 씁니다."
+     }
+    ],
+    "card": "",
+    "query": "현재진행형 문법 오류"
+   },
+   {
+    "text": "I feel that way when I fold laundry that has just dried.",
+    "show": true,
+    "fixed": ""
+   }
+  ],
+  [
+   {
+    "text": "For him, heaven on earth is bathroom he uses every day.",
+    "show": true,
+    "fixed": "For him, heaven on earth is the bathroom he uses every day.",
+    "points": [
+     {
+      "wrong": "bathroom",
+      "right": "the bathroom",
+      "why": "특정한 목욕실을 가리키므로 정관사 the를 붙여야 합니다."
+     }
+    ],
+    "card": "g1-2",
+    "query": "관사(the) 누락"
+   },
+   {
+    "text": "For the author, heaven on earth is the bathroom that he goes into every day.",
+    "show": true,
+    "fixed": ""
+   }
+  ],
+  [
+   {
+    "text": "My own heaven is a small kitchen in a rainy day.",
+    "show": true,
+    "fixed": "My own heaven is a small kitchen on a rainy day.",
+    "points": [
+     {
+      "wrong": "in a rainy day",
+      "right": "on a rainy day",
+      "why": "특정한 날에는 전치사 on을 사용합니다."
+     }
+    ],
+    "card": "g4-1",
+    "query": "전치사 오류"
+   },
+   {
+    "text": "My heaven is a little kitchen on a rainy day.",
+    "show": true,
+    "fixed": ""
+   }
+  ]
+ ]
+}
